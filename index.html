@@ -1,0 +1,665 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Smart Tour Guide · تور لیدر هوشمند</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17303A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEF1EA; --ink:#17303A; --muted:#5B6F76; --line:#C9D3CB;
+  --road:#F4C542; --pin:#1F5FBF; --card:#FAFBF8; --danger:#B3402E;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#0F1E24; --ink:#EAF0EA; --muted:#93A8AE; --line:#2A4049; --card:#16292F; --pin:#6FA3FF; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:"Vazirmatn",Tahoma,system-ui,sans-serif;line-height:1.8}
+body{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:1.5rem;font-weight:800;margin:8px 0 2px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:.95rem}
+.langseg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);flex:none;margin-top:8px}
+.langseg button{border:0;background:transparent;color:var(--ink);font:inherit;font-size:.9rem;padding:6px 12px;cursor:pointer}
+.langseg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:600}
+.status{display:flex;gap:10px;align-items:center;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:.92rem}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.dot.on{background:var(--pin);box-shadow:0 0 0 6px color-mix(in srgb,var(--pin) 22%,transparent)}
+.row{display:flex;gap:8px;margin:14px 0}
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:1;background:var(--card)}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;padding:10px 4px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);font-weight:600}
+select,input[type=password]{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+.go{width:100%;border:0;border-radius:16px;padding:18px;font:inherit;font-weight:800;font-size:1.15rem;cursor:pointer;background:var(--road);color:#1b1b1b}
+.go.stop{background:var(--danger);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--pin);outline-offset:2px}
+.now{margin:16px 0;padding:16px;border-radius:16px;border:2px solid var(--ink);background:var(--card);min-height:120px}
+.now .t{font-weight:800;font-size:1.15rem;margin:0 0 6px}
+.now p{margin:0 0 6px;font-size:1rem}
+.now.idle p{color:var(--muted)}
+.story{border-inline-start:4px solid var(--road);padding-inline-start:10px;margin-top:8px !important}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions button,.small{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;padding:6px 12px;font:inherit;font-size:.88rem;cursor:pointer}
+h2{font-size:1.05rem;margin:22px 0 8px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+li .meta{color:var(--muted);font-size:.82rem}
+details{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 14px}
+summary{cursor:pointer;font-weight:600}
+label{display:block;margin:10px 0 4px;font-size:.9rem}
+.check{display:flex;align-items:center;gap:8px}
+.hint{color:var(--muted);font-size:.82rem;margin:6px 0}
+.tests{display:flex;gap:8px;flex-wrap:wrap}
+.rate{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.rate p{margin:0 0 8px;font-weight:600}
+.rate .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.rate .grid button{min-height:48px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font:inherit;font-size:1.05rem;cursor:pointer}
+.rate .grid button:active{background:var(--road);color:#1b1b1b}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1 data-i18n="title"></h1>
+      <p class="sub" data-i18n="sub"></p>
+    </div>
+    <div class="langseg" id="langSeg" role="group" aria-label="Language / زبان">
+      <button data-lang="fa" aria-pressed="true">فارسی</button>
+      <button data-lang="en" aria-pressed="false">English</button>
+    </div>
+  </div>
+
+  <div class="status"><span class="dot" id="dot"></span><span id="status"></span></div>
+
+  <div class="row">
+    <div class="seg" id="modeSeg" role="group">
+      <button data-mode="walk" data-i18n="walk" aria-pressed="true"></button>
+      <button data-mode="bike" data-i18n="bike" aria-pressed="false"></button>
+      <button data-mode="drive" data-i18n="drive" aria-pressed="false"></button>
+    </div>
+  </div>
+
+  <button class="go" id="go"></button>
+
+  <div class="now idle" id="now" aria-live="polite">
+    <p class="t" id="nowTitle"></p>
+    <p id="nowText"></p>
+    <p class="story" id="nowStory" hidden></p>
+    <div class="actions" id="nowActions" hidden>
+      <button id="skip" data-i18n="skip"></button>
+      <button id="pause" data-i18n="pause"></button>
+    </div>
+    <div class="rate" id="rateBox" hidden>
+      <p id="rateQ" data-i18n="rateQ"></p>
+      <div class="grid" id="rateGrid"></div>
+    </div>
+  </div>
+
+  <h2 data-i18n="nearby"></h2>
+  <ul id="list"></ul>
+
+  <details>
+    <summary data-i18n="settings"></summary>
+
+    <label class="check"><input type="checkbox" id="story"> <span data-i18n="storyMode"></span></label>
+    <label class="check"><input type="checkbox" id="ask"> <span data-i18n="askMode"></span></label>
+    <label class="check"><input type="checkbox" id="adapt"> <span data-i18n="adaptMode"></span></label>
+    <p class="hint" id="prefSummary"></p>
+    <button class="small" id="resetPrefs" data-i18n="resetPrefs"></button>
+
+    <label for="rate" data-i18n="rate"></label>
+    <select id="rate">
+      <option value="0.9" data-i18n="slow"></option>
+      <option value="1" data-i18n="normal"></option>
+      <option value="1.15" data-i18n="fast"></option>
+    </select>
+
+    <label for="key" data-i18n="keyLabel"></label>
+    <input id="key" type="password" dir="ltr" placeholder="sk-ant-..." autocomplete="off">
+    <p class="hint" data-i18n="keyHint"></p>
+
+    <label data-i18n="testLabel"></label>
+    <div class="tests">
+      <button class="small" data-lat="48.8584" data-lon="2.2945" data-i18n="paris"></button>
+      <button class="small" data-lat="35.6997" data-lon="51.3380" data-i18n="tehran"></button>
+      <button class="small" data-lat="49.8873" data-lon="-97.1308" data-i18n="winnipeg"></button>
+      <button class="small" data-lat="41.0086" data-lon="28.9802" data-i18n="istanbul"></button>
+    </div>
+    <p class="hint" id="voiceHint"></p>
+  </details>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+// ---------- translations ----------
+const T = {
+  fa: {
+    title:"تور لیدر هوشمند", sub:"هر جا که هستید، درباره‌ی اطراف‌تان می‌شنوید.",
+    walk:"پیاده", bike:"دوچرخه", drive:"ماشین",
+    start:"شروع تور", end:"پایان تور", skip:"رد کردن", pause:"توقف صدا", resume:"ادامه",
+    nearby:"مکان‌های اطراف", settings:"تنظیمات و آزمایش",
+    storyMode:"تعریف داستان‌ها و ماجراهای جالب هر مکان", rate:"سرعت صدا",
+    slow:"آهسته", normal:"معمولی", fast:"سریع",
+    keyLabel:"کلید API شرکت Anthropic (اختیاری)",
+    keyHint:"با کلید، متن ویکی‌پدیا به لحن یک تورلیدر حرفه‌ای بازنویسی می‌شود و داستان‌ها روان‌تر تعریف می‌شوند. کلید فقط در همین گوشی ذخیره می‌شود و مستقیم به Anthropic می‌رود. بدون کلید، خلاصه‌ی ویکی‌پدیا و یک بخش تاریخی خوانده می‌شود.",
+    testLabel:"آزمایش بدون حرکت (موقعیت آزمایشی)",
+    paris:"پاریس", tehran:"تهران", winnipeg:"وینیپگ", istanbul:"استانبول",
+    ready:"آماده برای شروع", locating:"در انتظار موقعیت GPS…", searching:"در حال جستجوی مکان‌های اطراف…",
+    active:"فعال · حالت {mode} · {n} مکان در اطراف", stopped:"متوقف شد",
+    netErr:"خطا در دریافت اطلاعات؛ اینترنت را بررسی کنید",
+    denied:"اجازه‌ی دسترسی به موقعیت داده نشد؛ از تنظیمات مرورگر فعالش کنید", noGps:"GPS در دسترس نیست",
+    readyTitle:"منتظر شروع", readyText:"دکمه‌ی شروع را بزنید و گوشی را در جیب یا روی داشبورد بگذارید. هر وقت به جای جالبی نزدیک شوید، توضیح می‌دهم.",
+    idleTitle:"در مسیر…", idleText:"فعلاً چیز تازه‌ای نزدیک نیست. وقتی به جای جالبی برسیم خبرتان می‌کنم.",
+    doneTitle:"تور پایان یافت", doneText:"هر وقت خواستید دوباره شروع کنید.",
+    none:"هنوز مکانی پیدا نشده است.", listen:"بشنو", m:"متر",
+    storyIntro:"یک ماجرای جالب:",
+    rateQ:"این توضیح چقدر برایتان مفید بود؟ از ۱ تا ۱۰ نمره بدهید.",
+    rateSpoken:"این توضیح چقدر برایتان مفید بود؟ لطفاً از یک تا ده نمره بدهید.",
+    thanks:"ممنون! از این نمره یاد می‌گیرم.",
+    askMode:"بعد از توضیح‌ها نظر من را بپرس", adaptMode:"اپ خودش را با سلیقه‌ام تطبیق بدهد",
+    resetPrefs:"پاک کردن سلیقه‌ی یادگرفته‌شده", prefNone:"هنوز نمره‌ای ثبت نشده است.",
+    prefCount:"{n} نمره ثبت شده.", prefLikes:"بیشتر دوست دارید: {x}.", prefDislikes:"کمتر دوست دارید: {x}.",
+    prefLen:"طول مناسب: {x}.", short:"کوتاه", long:"مفصل",
+    cat_history:"تاریخ", cat_religion:"مذهبی و معنوی", cat_art:"هنر و موزه", cat_nature:"طبیعت و پارک",
+    cat_architecture:"معماری و بناها", cat_modern:"شهر مدرن و تجاری", cat_sports:"ورزش", cat_education:"دانشگاه و آموزش", cat_other:"سایر",
+    noFaVoice:"صدای فارسی روی این دستگاه پیدا نشد. در تنظیمات گوشی (Text-to-speech) یک صدای فارسی نصب کنید.",
+    noEnVoice:"صدای انگلیسی پیدا نشد."
+  },
+  en: {
+    title:"Smart Tour Guide", sub:"Wherever you are, hear about what's around you.",
+    walk:"Walking", bike:"Cycling", drive:"Driving",
+    start:"Start tour", end:"End tour", skip:"Skip", pause:"Pause audio", resume:"Resume",
+    nearby:"Places nearby", settings:"Settings and testing",
+    storyMode:"Tell interesting stories from each place", rate:"Voice speed",
+    slow:"Slow", normal:"Normal", fast:"Fast",
+    keyLabel:"Anthropic API key (optional)",
+    keyHint:"With a key, Wikipedia text is rewritten in a professional tour-guide voice and stories flow better. The key is stored only on this phone and sent straight to Anthropic. Without it, the Wikipedia summary and one historical passage are read aloud.",
+    testLabel:"Test without moving (sample location)",
+    paris:"Paris", tehran:"Tehran", winnipeg:"Winnipeg", istanbul:"Istanbul",
+    ready:"Ready to start", locating:"Waiting for GPS…", searching:"Searching for places nearby…",
+    active:"Active · {mode} mode · {n} places nearby", stopped:"Stopped",
+    netErr:"Couldn't load place data; check your connection",
+    denied:"Location permission was denied; enable it in your browser settings", noGps:"GPS isn't available",
+    readyTitle:"Waiting to start", readyText:"Tap Start, then put your phone in a pocket or on the dashboard. I'll tell you about interesting places as you get close.",
+    idleTitle:"On the road…", idleText:"Nothing new nearby right now. I'll speak up when we reach somewhere interesting.",
+    doneTitle:"Tour ended", doneText:"Start again whenever you like.",
+    none:"No places found yet.", listen:"Listen", m:"m",
+    storyIntro:"Here's an interesting story:",
+    rateQ:"How useful was that? Rate it from 1 to 10.",
+    rateSpoken:"How useful was that explanation? Please rate it from one to ten.",
+    thanks:"Thanks! I'm learning from your rating.",
+    askMode:"Ask for my feedback after explanations", adaptMode:"Adapt to my tastes automatically",
+    resetPrefs:"Reset learned preferences", prefNone:"No ratings yet.",
+    prefCount:"{n} ratings so far.", prefLikes:"You enjoy more: {x}.", prefDislikes:"You enjoy less: {x}.",
+    prefLen:"Preferred length: {x}.", short:"short", long:"detailed",
+    cat_history:"history", cat_religion:"religious and spiritual", cat_art:"art and museums", cat_nature:"nature and parks",
+    cat_architecture:"architecture and landmarks", cat_modern:"modern and commercial", cat_sports:"sports", cat_education:"universities and education", cat_other:"other",
+    noFaVoice:"", noEnVoice:"No English voice found on this device."
+  }
+};
+
+// ---------- settings ----------
+const MODES = {
+  walk:  { radius: 400,  refetch: 80  },
+  bike:  { radius: 900,  refetch: 200 },
+  drive: { radius: 2000, refetch: 500 }
+};
+const S = { mode: "walk", lang: "fa", rate: 1, key: "", story: true, ask: true, adapt: true };
+try { Object.assign(S, JSON.parse(localStorage.getItem("tourguide2") || "{}")); } catch (e) {}
+function save(){ try { localStorage.setItem("tourguide2", JSON.stringify(S)); } catch (e) {} }
+const t = k => (T[S.lang] && T[S.lang][k]) || k;
+
+// ---------- learned preferences ----------
+const CATS = {
+  history: /histor|ancient|medieval|empire|castle|fort\b|palace|monument|memorial|battle|war\b|تاریخ|باستان|قلعه|کاخ|یادمان|جنگ/i,
+  religion: /church|mosque|cathedral|temple|synagogue|shrine|monastery|abbey|religio|کلیسا|مسجد|معبد|زیارت|امامزاده|مذهب/i,
+  art: /museum|gallery|artist|sculpture|theatre|theater|opera|concert|library|موزه|گالری|هنر|تئاتر|کتابخانه|مجسمه/i,
+  nature: /park|garden|river|lake|beach|forest|mountain|island|trail|zoo|بوستان|پارک|باغ|رود|دریاچه|ساحل|جنگل|کوه|جزیره/i,
+  architecture: /architect|building|tower|bridge|skyscraper|hall\b|station|square|معمار|برج|پل|ساختمان|میدان|ایستگاه/i,
+  modern: /mall|shopping|hotel|restaurant|office|company|headquarters|market|مرکز خرید|هتل|رستوران|شرکت|بازار/i,
+  sports: /stadium|arena|sport|football|hockey|baseball|ورزشگاه|استادیوم|ورزش|فوتبال/i,
+  education: /universit|college|school|institute|academy|دانشگاه|مدرسه|دانشکده|آموزش/i
+};
+function classify(p){
+  const txt = p.title + " " + p.extract.slice(0, 400);
+  const out = Object.keys(CATS).filter(c => CATS[c].test(txt));
+  return out.length ? out.slice(0, 3) : ["other"];
+}
+let P = { cats: {}, len: { short: { n: 0, sum: 0 }, long: { n: 0, sum: 0 } }, story: { yes: { n: 0, sum: 0 }, no: { n: 0, sum: 0 } }, total: 0 };
+try { const sp = JSON.parse(localStorage.getItem("tourguide_prefs") || "null"); if (sp && sp.cats) P = sp; } catch (e) {}
+function saveP(){ try { localStorage.setItem("tourguide_prefs", JSON.stringify(P)); } catch (e) {} }
+const avg = o => (o && o.n) ? o.sum / o.n : null;
+function affinity(cats){ // -1..1, weighted by confidence
+  let tot = 0, w = 0;
+  cats.forEach(c => { const o = P.cats[c]; if (o && o.n){ tot += ((o.sum / o.n) - 5.5) / 4.5 * (o.n / (o.n + 2)); w++; } });
+  return w ? tot / w : 0;
+}
+function chooseVariant(){
+  let len = Math.random() < 0.5 ? "short" : "long";
+  const a = P.len.short, b = P.len.long;
+  if (S.adapt && a.n >= 3 && b.n >= 3 && Math.random() > 0.2) len = avg(a) >= avg(b) ? "short" : "long";
+  let story = false;
+  if (S.story){
+    const y = P.story.yes, n0 = P.story.no;
+    if (S.adapt && y.n >= 3 && n0.n >= 3 && Math.random() > 0.2) story = avg(y) >= avg(n0) - 0.5;
+    else story = Math.random() < 0.8;
+  }
+  return { len, story };
+}
+function prefText(){
+  const likes = [], dislikes = [];
+  Object.keys(P.cats).forEach(c => {
+    const o = P.cats[c];
+    if (o.n >= 2){ const a = o.sum / o.n; if (a >= 7) likes.push(c); else if (a <= 4) dislikes.push(c); }
+  });
+  return { likes, dislikes };
+}
+function recordRating(n, r){
+  const m = n.meta; if (!m) return;
+  m.cats.forEach(c => { P.cats[c] = P.cats[c] || { n: 0, sum: 0 }; P.cats[c].n++; P.cats[c].sum += r; });
+  P.len[m.len].n++; P.len[m.len].sum += r;
+  const k = m.hasStory ? "yes" : "no"; P.story[k].n++; P.story[k].sum += r;
+  P.total++; saveP(); renderPrefs();
+}
+function renderPrefs(){
+  const el = $("prefSummary"); if (!el) return;
+  if (!P.total){ el.textContent = t("prefNone"); return; }
+  const sep = S.lang === "fa" ? "، " : ", ";
+  const { likes, dislikes } = prefText();
+  const parts = [t("prefCount").replace("{n}", P.total)];
+  if (likes.length) parts.push(t("prefLikes").replace("{x}", likes.map(c => t("cat_" + c)).join(sep)));
+  if (dislikes.length) parts.push(t("prefDislikes").replace("{x}", dislikes.map(c => t("cat_" + c)).join(sep)));
+  if (P.len.short.n >= 2 && P.len.long.n >= 2){
+    parts.push(t("prefLen").replace("{x}", t(avg(P.len.short) >= avg(P.len.long) ? "short" : "long")));
+  }
+  el.textContent = parts.join(" ");
+}
+// rating flow
+let ratingTarget = null, ratingResolve = null, narrCount = 0;
+function shouldAsk(){ narrCount++; return narrCount <= 5 || narrCount % 3 === 0; }
+function askRating(n){
+  return new Promise(async res => {
+    ratingTarget = n; n.rated = false; ratingResolve = res;
+    $("rateQ").textContent = t("rateQ"); $("rateBox").hidden = false;
+    await speak(t("rateSpoken"), S.lang);
+    setTimeout(() => { if (ratingResolve === res) finishRating(); }, 8000);
+  });
+}
+function finishRating(){ const r = ratingResolve; ratingResolve = null; if (r) r(); }
+function submitRating(v){
+  if (!ratingTarget || ratingTarget.rated) return;
+  ratingTarget.rated = true;
+  recordRating(ratingTarget, v);
+  $("rateQ").textContent = t("thanks");
+  const res = ratingResolve;
+  setTimeout(() => { if (ratingResolve === res) finishRating(); }, 700);
+}
+
+// ---------- state ----------
+let watchId = null, running = false, wakeLock = null;
+let lastPos = null, lastFetchPos = null, heading = null;
+const seen = new Set(), known = new Map(), queue = [];
+let speaking = false, nowState = "ready", lastStatus = { key: "ready", vars: {}, on: false }, lastCoord = null;
+
+// ---------- helpers ----------
+const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
+function dist(a, b, c, d){
+  const R = 6371000, dLat = rad(c - a), dLon = rad(d - b);
+  const x = Math.sin(dLat/2)**2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(dLon/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+function bearing(a, b, c, d){
+  const y = Math.sin(rad(d - b)) * Math.cos(rad(c));
+  const x = Math.cos(rad(a)) * Math.sin(rad(c)) - Math.sin(rad(a)) * Math.cos(rad(c)) * Math.cos(rad(d - b));
+  return (deg(Math.atan2(y, x)) + 360) % 360;
+}
+const angDiff = (a, b) => ((a - b + 540) % 360) - 180;
+const roundDist = m => m < 100 ? Math.round(m / 10) * 10 : Math.round(m / 50) * 50;
+
+function setStatus(key, vars, on){
+  lastStatus = { key, vars: vars || {}, on: !!on };
+  renderStatus();
+}
+function renderStatus(){
+  let s = t(lastStatus.key);
+  for (const [k, v] of Object.entries(lastStatus.vars)) s = s.replace("{" + k + "}", v);
+  $("status").textContent = s;
+  $("dot").classList.toggle("on", lastStatus.on);
+}
+
+const DIRS = {
+  fa: { front:"جلوی شما", right:"سمت راست شما", left:"سمت چپ شما", back:"پشت سر شما",
+        c:["شمال","شمال شرق","شرق","جنوب شرق","جنوب","جنوب غرب","غرب","شمال غرب"] },
+  en: { front:"ahead of you", right:"on your right", left:"on your left", back:"behind you",
+        c:["north","northeast","east","southeast","south","southwest","west","northwest"] }
+};
+function directionText(brg){
+  const D = DIRS[S.lang];
+  if (heading != null){
+    const rel = angDiff(brg, heading), a = Math.abs(rel);
+    if (a <= 40) return D.front;
+    if (a >= 140) return D.back;
+    return rel > 0 ? D.right : D.left;
+  }
+  const name = D.c[Math.round(brg / 45) % 8];
+  return S.lang === "fa" ? "در جهت " + name : "to the " + name;
+}
+
+// ---------- data: Wikipedia ----------
+async function wiki(lang, lat, lon, radius){
+  const u = `https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*` +
+    `&generator=geosearch&ggscoord=${lat}%7C${lon}&ggsradius=${Math.min(radius, 10000)}&ggslimit=15&ggsnamespace=0` +
+    `&prop=coordinates%7Cextracts&exintro=1&explaintext=1&exsentences=6&exlimit=max&colimit=max`;
+  const r = await fetch(u);
+  if (!r.ok) throw new Error("wiki " + r.status);
+  const j = await r.json();
+  const pages = j.query ? Object.values(j.query.pages) : [];
+  return pages.filter(p => p.coordinates && p.coordinates[0] && p.extract && p.extract.length > 60)
+    .map(p => ({ id: lang + ":" + p.pageid, pageid: p.pageid, title: p.title, extract: p.extract,
+                 lat: p.coordinates[0].lat, lon: p.coordinates[0].lon, wlang: lang }));
+}
+async function wikiFull(p){
+  try {
+    const u = `https://${p.wlang}.wikipedia.org/w/api.php?action=query&format=json&origin=*` +
+      `&prop=extracts&explaintext=1&exchars=5000&pageids=${p.pageid}`;
+    const r = await fetch(u); if (!r.ok) return "";
+    const j = await r.json();
+    const pg = Object.values(j.query.pages)[0];
+    return pg.extract || "";
+  } catch (e) { return ""; }
+}
+async function fetchNearby(lat, lon){
+  const radius = MODES[S.mode].radius;
+  let places = [];
+  try { places = await wiki(S.lang, lat, lon, radius); } catch (e) { setStatus("netErr"); }
+  if (places.length < 3 && S.lang !== "en"){
+    try {
+      const en = await wiki("en", lat, lon, radius);
+      const titles = new Set(places.map(p => p.title));
+      places = places.concat(en.filter(p => !titles.has(p.title)));
+    } catch (e) {}
+  }
+  return places;
+}
+
+// ---------- narration ----------
+function firstSentences(txt, n){
+  const parts = txt.replace(/\s+/g, " ").match(/[^.!؟?۔]+[.!؟?۔]?/g) || [txt];
+  return parts.slice(0, n).join(" ").trim();
+}
+// Pick a story-like passage (history / legend / event) from the full article text
+function pickStory(full, intro){
+  const hist = /histor|legend|stor|incident|event|myth|origin|construction|built|fire|siege|war|تاریخ|داستان|افسانه|ساخت|رویداد|حادثه|پیشینه|جنگ|آتش/i;
+  const lines = full.split("\n").map(s => s.trim()).filter(Boolean);
+  let sec = "", best = "", yearPara = "";
+  for (const l of lines){
+    const h = l.match(/^=+\s*(.*?)\s*=+$/);
+    if (h){ sec = h[1]; continue; }
+    if (l.length < 80 || intro.includes(l.slice(0, 40))) continue;
+    if (!best && hist.test(sec)) best = l;
+    if (!yearPara && /\b\d{3,4}\b|[۰-۹]{3,4}/.test(l)) yearPara = l;
+    if (best) break;
+  }
+  const p = best || yearPara;
+  return p ? firstSentences(p, 3) : "";
+}
+async function narrate(p){
+  const dir = directionText(p.bearing), m = roundDist(p.dist);
+  const intro = S.lang === "fa"
+    ? `${dir}، حدود ${m} متر آن‌طرف‌تر، ${p.title}.`
+    : `${dir[0].toUpperCase() + dir.slice(1)}, about ${m} meters away: ${p.title}.`;
+  const v = chooseVariant(), cats = classify(p), pt = prefText();
+  const meta = { cats, len: v.len, hasStory: false };
+  const prefStr = (S.adapt && (pt.likes.length || pt.dislikes.length))
+    ? "The traveler enjoys these topics most: " + (pt.likes.join(", ") || "none yet") +
+      ". They enjoy these less: " + (pt.dislikes.join(", ") || "none yet") +
+      ". Emphasize what matches their interests and keep other parts brief. " : "";
+  const full = v.story ? await wikiFull(p) : "";
+
+  if (S.key){
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 15000);
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST", signal: ctrl.signal,
+        headers: { "content-type": "application/json", "x-api-key": S.key,
+          "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+        body: JSON.stringify({
+          model: "claude-haiku-5-5", max_tokens: 700,
+          system: "You are a warm, expert tour guide speaking aloud to a traveler on the move. " +
+            "First give " + (v.len === "short" ? "2 short" : "4 to 5") + " sentences describing the place. " +
+            (v.story ? "Then tell ONE interesting story, event or anecdote that happened there, in 3 to 5 vivid spoken sentences. " +
+              "Begin that part exactly with the marker [STORY] on its own. If the source text contains no real story or event, skip the story entirely. " : "") +
+            prefStr + "Use ONLY facts from the provided source text; never invent dates, names, numbers or events. " +
+            "No lists, no markdown, no emoji. Reply in " + (S.lang === "fa" ? "natural, fluent Persian (Farsi)" : "English") + ".",
+          messages: [{ role: "user", content:
+            `Place: ${p.title}\nSource text:\n${(full || p.extract).slice(0, 5000)}` }]
+        })
+      });
+      clearTimeout(timer);
+      if (r.ok){
+        const j = await r.json();
+        const txt = (j.content || []).map(c => c.text || "").join(" ").trim();
+        if (txt){
+          const [desc, story] = txt.split("[STORY]");
+          const st = (story || "").trim(); meta.hasStory = !!st;
+          return { title: p.title, desc: intro + " " + desc.trim(), story: st, lang: S.lang, meta };
+        }
+      }
+    } catch (e) {}
+  }
+  const desc = intro + " " + firstSentences(p.extract, v.len === "short" ? 2 : 4);
+  const story = v.story ? pickStory(full, p.extract) : "";
+  meta.hasStory = !!story;
+  return { title: p.title, desc, story, lang: p.wlang, meta };
+}
+
+// ---------- speech ----------
+function pickVoice(lang){
+  return speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(lang)) || null;
+}
+function speak(text, lang){
+  return new Promise(res => {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang === "fa" ? "fa-IR" : "en-US";
+    const v = pickVoice(lang); if (v) u.voice = v;
+    u.rate = S.rate;
+    u.onend = u.onerror = () => res();
+    speechSynthesis.speak(u);
+  });
+}
+async function pump(){
+  if (speaking || !running) return;
+  const n = queue.shift();
+  if (!n){ showIdle(); return; }
+  speaking = true;
+  showNow(n);
+  await speak(n.desc, n.lang);
+  if (n.story && running){
+    $("nowStory").hidden = false;
+    $("nowStory").textContent = n.story;
+    const label = T[n.lang === "fa" ? "fa" : "en"].storyIntro;
+    await speak(label + " " + n.story, n.lang);
+  }
+  if (running && S.ask && n.meta && shouldAsk()) await askRating(n);
+  speaking = false;
+  pump();
+}
+function showNow(n){
+  nowState = "place";
+  $("rateBox").hidden = true; ratingTarget = null;
+  $("now").classList.remove("idle");
+  $("nowTitle").textContent = n.title;
+  $("nowText").textContent = n.desc;
+  $("nowStory").hidden = true;
+  $("nowActions").hidden = false;
+}
+function showState(state){
+  nowState = state;
+  $("rateBox").hidden = true; ratingTarget = null;
+  $("now").classList.add("idle");
+  $("nowTitle").textContent = t(state + "Title");
+  $("nowText").textContent = t(state + "Text");
+  $("nowStory").hidden = true;
+  $("nowActions").hidden = true;
+}
+function showIdle(){ if (running) showState("idle"); }
+
+// ---------- core loop ----------
+async function onPosition(lat, lon, hdg, speed){
+  lastCoord = { lat, lon };
+  const pos = { lat, lon };
+  if (Number.isFinite(hdg) && speed > 0.8) heading = hdg;
+  else if (lastPos && dist(lastPos.lat, lastPos.lon, lat, lon) > 15) heading = bearing(lastPos.lat, lastPos.lon, lat, lon);
+  if (!lastPos || dist(lastPos.lat, lastPos.lon, lat, lon) > 15) lastPos = pos;
+
+  if (!lastFetchPos || dist(lastFetchPos.lat, lastFetchPos.lon, lat, lon) >= MODES[S.mode].refetch){
+    lastFetchPos = pos;
+    setStatus("searching", {}, true);
+    const places = await fetchNearby(lat, lon);
+    places.forEach(p => known.set(p.id, p));
+    setStatus("active", { mode: t(S.mode), n: places.length }, true);
+  }
+  evaluate(lat, lon);
+}
+function evaluate(lat, lon){
+  const radius = MODES[S.mode].radius, cands = [];
+  known.forEach(p => {
+    p.dist = dist(lat, lon, p.lat, p.lon);
+    p.bearing = bearing(lat, lon, p.lat, p.lon);
+    if (p.dist > radius) return;
+    if (heading != null && Math.abs(angDiff(p.bearing, heading)) > 110 && p.dist > 60) return;
+    if (!seen.has(p.id)) cands.push(p);
+  });
+  cands.forEach(p => { p.cats = classify(p); p.aff = S.adapt ? affinity(p.cats) : 0; });
+  const ok = cands.filter(p => !(S.adapt && p.aff < -0.6 && cands.length > 2));
+  ok.sort((a, b) => a.dist * (1 - 0.5 * a.aff) - b.dist * (1 - 0.5 * b.aff));
+  ok.slice(0, 2).forEach(async p => {
+    seen.add(p.id);
+    queue.push(await narrate(p));
+    pump();
+  });
+  renderList(lat, lon);
+}
+function renderList(lat, lon){
+  const ul = $("list"); ul.textContent = "";
+  const arr = [...known.values()].map(p => ({ p, d: dist(lat, lon, p.lat, p.lon) })).sort((a, b) => a.d - b.d).slice(0, 8);
+  if (!arr.length){ const li = document.createElement("li"); li.textContent = t("none"); ul.appendChild(li); return; }
+  arr.forEach(({ p, d }) => {
+    const li = document.createElement("li");
+    const left = document.createElement("div");
+    const ti = document.createElement("div"); ti.textContent = p.title;
+    const me = document.createElement("div"); me.className = "meta"; me.textContent = roundDist(d) + " " + t("m");
+    left.append(ti, me);
+    const b = document.createElement("button"); b.className = "small"; b.textContent = t("listen");
+    b.onclick = async () => {
+      if (!running){ await unlock(); running = true; }
+      p.dist = d; p.bearing = bearing(lat, lon, p.lat, p.lon);
+      queue.push(await narrate(p)); pump();
+    };
+    li.append(left, b); ul.appendChild(li);
+  });
+}
+
+// ---------- start / stop ----------
+async function unlock(){
+  speechSynthesis.speak(new SpeechSynthesisUtterance(" "));
+  try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {}
+}
+async function start(){
+  await unlock();
+  running = true; renderGo();
+  if (!navigator.geolocation){ setStatus("noGps"); return; }
+  setStatus("locating", {}, true);
+  watchId = navigator.geolocation.watchPosition(
+    p => onPosition(p.coords.latitude, p.coords.longitude, p.coords.heading, p.coords.speed || 0),
+    e => setStatus(e.code === 1 ? "denied" : "noGps"),
+    { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 }
+  );
+  showIdle();
+}
+function stop(){
+  running = false;
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  watchId = null; queue.length = 0; speechSynthesis.cancel(); speaking = false;
+  try { wakeLock && wakeLock.release(); } catch (e) {}
+  finishRating(); renderGo(); setStatus("stopped"); showState("done");
+}
+function renderGo(){
+  $("go").textContent = running ? t("end") : t("start");
+  $("go").classList.toggle("stop", running);
+}
+
+// ---------- language / UI ----------
+function applyLang(){
+  document.documentElement.lang = S.lang;
+  document.documentElement.dir = S.lang === "fa" ? "rtl" : "ltr";
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("#langSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === S.lang));
+  document.querySelectorAll("#modeSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === S.mode));
+  $("modeSeg").setAttribute("aria-label", S.lang === "fa" ? "نوع حرکت" : "Travel mode");
+  $("pause").textContent = t(speechSynthesis.paused ? "resume" : "pause");
+  $("story").checked = !!S.story; $("rate").value = String(S.rate); $("key").value = S.key || "";
+  $("ask").checked = !!S.ask; $("adapt").checked = !!S.adapt; renderPrefs();
+  const grid = $("rateGrid"); grid.textContent = "";
+  for (let i = 1; i <= 10; i++){
+    const b = document.createElement("button");
+    b.textContent = i.toLocaleString(S.lang === "fa" ? "fa-IR" : "en-US");
+    b.onclick = () => submitRating(i);
+    grid.appendChild(b);
+  }
+  renderGo(); renderStatus();
+  if (nowState !== "place") showState(nowState);
+  if (lastCoord) renderList(lastCoord.lat, lastCoord.lon);
+  voiceCheck();
+}
+function voiceCheck(){
+  const lang = S.lang === "fa" ? "fa" : "en";
+  $("voiceHint").textContent = pickVoice(lang) ? "" : t(lang === "fa" ? "noFaVoice" : "noEnVoice");
+}
+
+document.querySelectorAll("#langSeg button").forEach(b => b.onclick = () => {
+  if (S.lang === b.dataset.lang) return;
+  S.lang = b.dataset.lang; save();
+  known.clear(); seen.clear(); queue.length = 0; lastFetchPos = null;
+  speechSynthesis.cancel(); speaking = false;
+  applyLang();
+  if (running && lastCoord) onPosition(lastCoord.lat, lastCoord.lon, NaN, 0);
+});
+document.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => {
+  S.mode = b.dataset.mode; save(); lastFetchPos = null; applyLang();
+});
+$("go").onclick = () => running ? stop() : start();
+$("skip").onclick = () => speechSynthesis.cancel();
+$("pause").onclick = () => {
+  if (speechSynthesis.paused) speechSynthesis.resume(); else speechSynthesis.pause();
+  $("pause").textContent = t(speechSynthesis.paused ? "resume" : "pause");
+};
+$("rate").onchange = e => { S.rate = parseFloat(e.target.value); save(); };
+$("key").onchange = e => { S.key = e.target.value.trim(); save(); };
+$("story").onchange = e => { S.story = e.target.checked; save(); };
+$("ask").onchange = e => { S.ask = e.target.checked; save(); };
+$("adapt").onchange = e => { S.adapt = e.target.checked; save(); };
+$("resetPrefs").onclick = () => {
+  P = { cats: {}, len: { short: { n: 0, sum: 0 }, long: { n: 0, sum: 0 } }, story: { yes: { n: 0, sum: 0 }, no: { n: 0, sum: 0 } }, total: 0 };
+  saveP(); renderPrefs();
+};
+document.querySelectorAll(".tests button").forEach(b => b.onclick = async () => {
+  if (!running) await start();
+  if (watchId != null){ navigator.geolocation.clearWatch(watchId); watchId = null; }
+  lastPos = null; heading = null; lastFetchPos = null; known.clear(); seen.clear(); queue.length = 0;
+  onPosition(parseFloat(b.dataset.lat), parseFloat(b.dataset.lon), NaN, 0);
+});
+speechSynthesis.onvoiceschanged = voiceCheck;
+applyLang();
+</script>
+</body>
+</html>
